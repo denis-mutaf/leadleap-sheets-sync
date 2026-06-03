@@ -108,7 +108,11 @@ async function syncDay(dateStr) {
           sheetTabName
         );
       } catch (scanErr) {
-        console.error(`[${project.name}] Sheet scan failed:`, scanErr);
+        const code = scanErr.code ?? scanErr.status ?? scanErr.response?.status;
+        console.error(
+          `[${project.name}] Sheet scan failed${code ? ` (${code})` : ''}:`,
+          scanErr.message || scanErr
+        );
         continue;
       }
 

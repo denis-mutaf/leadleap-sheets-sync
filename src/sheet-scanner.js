@@ -5,6 +5,8 @@ function normCell(v) {
     .replace(/\s+/g, ' ');
 }
 
+import { resolveSheetId } from './sheets-meta.js';
+
 function isMetaAdsLabel(cell) {
   const n = normCell(cell);
   return n === 'META ADS' || n === 'FACEBOOK ADS';
@@ -123,12 +125,25 @@ function rowHasTotalLabel(row, startCol, endCol) {
  * @param {string} sheetName
  */
 export async function scanSheet(sheets, spreadsheetId, sheetName) {
-  const res = await sheets.spreadsheets.values.get({
+  const sheetId = await resolveSheetId(sheets, spreadsheetId, sheetName);
+
+  const { data: batch } = await sheets.spreadsheets.values.batchGetByDataFilter({
     spreadsheetId,
-    range: sheetName,
+    requestBody: {
+      dataFilters: [
+        {
+          gridRange: {
+            sheetId,
+            startRowIndex: 0,
+            startColumnIndex: 0,
+          },
+        },
+      ],
+      majorDimension: 'ROWS',
+    },
   });
 
-  const rows = res.data.values || [];
+  const rows = batch.valueRanges?.[0]?.valueRange?.values || [];
   const blocks = [];
 
   scanRows: for (let r = 0; r < rows.length; r++) {

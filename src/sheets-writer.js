@@ -1,39 +1,14 @@
 import { calculateMetrics } from './metrics.js';
+import { resolveSheetId } from './sheets-meta.js';
 
-export function columnIndexToA1Letter(colIndex0) {
-  let n = colIndex0 + 1;
-  let s = '';
-  while (n > 0) {
-    const rem = (n - 1) % 26;
-    s = String.fromCharCode(65 + rem) + s;
-    n = Math.floor((n - 1) / 26);
+function toCellData(val) {
+  if (val === '' || val === null || val === undefined) {
+    return { userEnteredValue: { stringValue: '' } };
   }
-  return s;
-}
-
-function escapeSheetTitle(sheetName) {
-  const s = String(sheetName);
-  if (/[\s'!]/.test(s)) {
-    return `'${s.replace(/'/g, "''")}'`;
+  if (typeof val === 'number' && Number.isFinite(val)) {
+    return { userEnteredValue: { numberValue: val } };
   }
-  return s;
-}
-
-function sheetRangeRow(sheetName, colStart0, colEnd0, row0) {
-  const esc = escapeSheetTitle(sheetName);
-  const r = row0 + 1;
-  const c1 = columnIndexToA1Letter(colStart0);
-  const c2 = columnIndexToA1Letter(colEnd0);
-  return `${esc}!${c1}${r}:${c2}${r}`;
-}
-
-function sheetRangeRect(sheetName, colStart0, colEnd0, rowStart0, rowEnd0) {
-  const esc = escapeSheetTitle(sheetName);
-  const r1 = rowStart0 + 1;
-  const r2 = rowEnd0 + 1;
-  const c1 = columnIndexToA1Letter(colStart0);
-  const c2 = columnIndexToA1Letter(colEnd0);
-  return `${esc}!${c1}${r1}:${c2}${r2}`;
+  return { userEnteredValue: { stringValue: String(val) } };
 }
 
 function parseNumericCell(v) {
@@ -79,8 +54,7 @@ export async function writeBlockData(
     return;
   }
 
-  const row1 = row0 + 1;
-  const esc = escapeSheetTitle(sheetName);
+  const sheetId = await resolveSheetId(sheets, spreadsheetId, sheetName);
 
   const writes = [
     { col: block.columns.impressions, val: metrics.impressions },
@@ -106,20 +80,26 @@ export async function writeBlockData(
     writes.push({ col: block.columns.ctr, val: metrics.ctr ?? '' });
   }
 
-  const data = writes.map((w) => ({
-    range: `${esc}!${columnIndexToA1Letter(w.col)}${row1}`,
-    values: [[w.val]],
+  const requests = writes.map((w) => ({
+    updateCells: {
+      range: {
+        sheetId,
+        startRowIndex: row0,
+        endRowIndex: row0 + 1,
+        startColumnIndex: w.col,
+        endColumnIndex: w.col + 1,
+      },
+      rows: [{ values: [toCellData(w.val)] }],
+      fields: 'userEnteredValue',
+    },
   }));
 
-  await sheets.spreadsheets.values.batchUpdate({
+  await sheets.spreadsheets.batchUpdate({
     spreadsheetId,
-    requestBody: {
-      valueInputOption: 'RAW',
-      data,
-    },
+    requestBody: { requests },
   });
   console.log(
-    `[sheets-writer] Wrote day ${dayOfMonth} to block "${block.blockName}" row ${row1}`
+    `[sheets-writer] Wrote day ${dayOfMonth} to block "${block.blockName}" row ${row0 + 1}`
   );
 }
 
@@ -139,20 +119,27 @@ export async function updateTotals(sheets, spreadsheetId, sheetName, block) {
   const minC = Math.min(...cols);
   const maxC = Math.max(...cols);
 
-  const readRange = sheetRangeRect(
-    sheetName,
-    minC,
-    maxC,
-    block.dataStartRowIndex,
-    block.totalRowIndex - 1
-  );
+  const sheetId = await resolveSheetId(sheets, spreadsheetId, sheetName);
 
-  const res = await sheets.spreadsheets.values.get({
+  const { data: batch } = await sheets.spreadsheets.values.batchGetByDataFilter({
     spreadsheetId,
-    range: readRange,
+    requestBody: {
+      dataFilters: [
+        {
+          gridRange: {
+            sheetId,
+            startRowIndex: block.dataStartRowIndex,
+            endRowIndex: block.totalRowIndex,
+            startColumnIndex: minC,
+            endColumnIndex: maxC + 1,
+          },
+        },
+      ],
+      majorDimension: 'ROWS',
+    },
   });
 
-  const valueRows = res.data.values || [];
+  const valueRows = batch.valueRanges?.[0]?.valueRange?.values || [];
 
   let sumImp = 0;
   let sumClk = 0;
@@ -170,14 +157,27 @@ export async function updateTotals(sheets, spreadsheetId, sheetName, block) {
 
   const totalRow0 = block.totalRowIndex;
   const startCol = block.columns.impressions;
-  const endCol = startCol + 7;
-  const writeRange = sheetRangeRow(sheetName, startCol, endCol, totalRow0);
+  const endColExclusive = startCol + 8;
 
-  await sheets.spreadsheets.values.update({
+  await sheets.spreadsheets.batchUpdate({
     spreadsheetId,
-    range: writeRange,
-    valueInputOption: 'RAW',
-    requestBody: { values: [metricsToRow(agg)] },
+    requestBody: {
+      requests: [
+        {
+          updateCells: {
+            range: {
+              sheetId,
+              startRowIndex: totalRow0,
+              endRowIndex: totalRow0 + 1,
+              startColumnIndex: startCol,
+              endColumnIndex: endColExclusive,
+            },
+            rows: [{ values: metricsToRow(agg).map(toCellData) }],
+            fields: 'userEnteredValue',
+          },
+        },
+      ],
+    },
   });
   console.log(`[sheets-writer] Updated totals for block "${block.blockName}"`);
 }
