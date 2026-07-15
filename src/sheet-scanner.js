@@ -9,7 +9,12 @@ import { resolveSheetId } from './sheets-meta.js';
 
 function isMetaAdsLabel(cell) {
   const n = normCell(cell);
-  return n === 'META ADS' || n === 'FACEBOOK ADS';
+  return (
+    n === 'META ADS' ||
+    n.startsWith('META ADS ') ||
+    n === 'FACEBOOK ADS' ||
+    n.startsWith('FACEBOOK ADS ')
+  );
 }
 
 function resolveBlockName(rows, blockNameRowIndex, labelCol) {

@@ -102,18 +102,13 @@ export const projects = [
       },
       {
         match: 'product',
-        block: 'PRODUCT',
+        block: 'PRODUCT (fb-leadleap)',
         resultAction: 'offsite_conversion.fb_pixel_lead',
       },
       {
         match: 'catalog',
         block: 'CATALOG',
         resultAction: 'offsite_conversion.fb_pixel_lead',
-      },
-      {
-        match: 'purchase',
-        block: 'PURCHASE',
-        resultAction: 'offsite_conversion.fb_pixel_purchase',
       },
     ],
   },
