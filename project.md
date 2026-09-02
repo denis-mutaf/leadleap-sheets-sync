@@ -41,6 +41,8 @@ leadleap-sheets-sync/
     sheet-scanner.js      # поиск блоков и колонок (в т.ч. несколько блоков в одной строке)
     sheets-writer.js      # запись в ячейки (batchUpdate)
     metrics.js            # CPL, CPM, CPC, CTR
+    sheets-meta.js        # resolveSheetId по имени вкладки
+    adsets-tracker.js     # статусы ad sets TOPMAG → вкладка AD STATUS
 ```
 
 ---
@@ -80,6 +82,8 @@ leadleap-sheets-sync/
 | `..._OOWELL` | OO.WELL |
 | `META_AD_ACCOUNT_ID_OOWELL_PURCHASE` | OO.WELL Purchase (та же таблица, что у `GOOGLE_SPREADSHEET_ID_OOWELL`) |
 | `..._TOPMAG` | TOPMAG |
+| `META_AD_ACCOUNT_ID_TOPMAG_II` | TOPMAG II (второй рекламный аккаунт «TOPMAG SHOP S.R.L. - II», та же таблица, что у `GOOGLE_SPREADSHEET_ID_TOPMAG`) |
+| `GOOGLE_SPREADSHEET_ID_TOPMAG_ADSETS` | таблица для вкладки `AD STATUS` (см. `adsets-tracker.js`) |
 
 Имена переменных: `GOOGLE_SPREADSHEET_ID_*`, `META_AD_ACCOUNT_ID_*` по шаблону из `config.js`.
 
@@ -95,8 +99,9 @@ leadleap-sheets-sync/
 
 | Поле | Описание |
 |------|----------|
-| `match` | подстрока в **названии кампании** (case-insensitive) |
-| `block` | имя блока на листе (строка сразу под «META ADS» / «FACEBOOK ADS») |
+| `match` | подстрока (или массив подстрок, достаточно любой) в **названии кампании** (case-insensitive) |
+| `exclude` | опционально; массив подстрок, кампании с ними исключаются из маппинга |
+| `block` | имя блока на листе (строка сразу под «META ADS» / «FACEBOOK ADS»), либо массив допустимых имён (алиасы на случай переименования). Сравнение без учёта регистра и лишних пробелов |
 | `resultAction` | ключ **`action_type`** в объекте **`actions`** после фетча |
 | `addToCartAction` | опционально; значение в колонку Add to cart, если сканер нашёл заголовок |
 
@@ -109,7 +114,8 @@ leadleap-sheets-sync/
 | **MM Cargo** | LEAD FORM, MESSAGES |
 | **OO.WELL** | LEAD FORM, PURCHASE, Website Lead (`fb_pixel_lead`) |
 | **OO.WELL Purchase** | та же таблица, отдельный **`META_AD_ACCOUNT_ID_OOWELL_PURCHASE`**, только PURCHASE |
-| **TOPMAG** | MESSAGE, PRODUCT, CATALOG (`fb_pixel_lead`), PURCHASE |
+| **TOPMAG** | MESSAGE, PRODUCT (`fb_pixel_lead`), CATALOG без mobilier (`fb_pixel_lead`), CATALOG mobilier (`fb_pixel_purchase`) |
+| **TOPMAG II** | второй аккаунт, та же таблица, блоки под меткой «FACEBOOK ADS 2»: CATALOG meta-leadleap-catalog-lead (`fb_pixel_lead`), CATALOG meta-leadleap-catalog-purchase (`fb_pixel_purchase`) |
 
 ---
 
@@ -190,8 +196,11 @@ npm start
 node src/index.js
 ```
 
-- Cron: **`0 3 * * *`**, timezone **`UTC`** → синхронизация **вчера** по UTC.
+- Cron: **`0 6 * * *`**, timezone **`Europe/Chisinau`** → синхронизация **вчера** по UTC.
+- Cron: **`*/30 * * * *`** → `syncAdsets()` (вкладка `AD STATUS` для TOPMAG, см. `adsets-tracker.js`).
 - Ручной запуск: **`node src/index.js 2026-03-22`**
+- Сухой прогон без записи в таблицу: **`node src/index.js 2026-03-22 --dry-run`**
+- Ручной запуск трекера адсетов: **`node src/index.js adsets`**
 
 ---
 

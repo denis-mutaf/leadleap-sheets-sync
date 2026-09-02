@@ -42,8 +42,12 @@ function yesterdayUtcDateStr() {
   return `${y}-${mo}-${day}`;
 }
 
+function toArray(v) {
+  return Array.isArray(v) ? v : [v];
+}
+
 function aggregateCampaigns(insights, matchSubstring, resultAction, addToCartAction, exclude) {
-  const needle = matchSubstring.toLowerCase();
+  const needles = toArray(matchSubstring).map((m) => m.toLowerCase());
   const excludeNeedles = (exclude || []).map(e => e.toLowerCase());
   let impressions = 0;
   let clicks = 0;
@@ -52,9 +56,9 @@ function aggregateCampaigns(insights, matchSubstring, resultAction, addToCartAct
   let addToCart = 0;
   for (const row of insights) {
     const nameLower = row.campaignName.toLowerCase();
-    if (!nameLower.includes(needle)) continue;
+    if (!needles.some((n) => nameLower.includes(n))) continue;
     if (excludeNeedles.some(ex => nameLower.includes(ex))) continue;
-    console.log(`[agg-match] needle="${needle}" matched: ${row.campaignName}`);
+    console.log(`[agg-match] needles=${JSON.stringify(needles)} matched: ${row.campaignName}`);
     impressions += row.impressions;
     clicks += row.clicks;
     leads += row.actions[resultAction] || 0;
@@ -66,14 +70,24 @@ function aggregateCampaigns(insights, matchSubstring, resultAction, addToCartAct
   return { impressions, clicks, leads, spend, addToCart };
 }
 
-function blocksMatch(sheetBlockName, mappingBlockName) {
-  return (
-    sheetBlockName.trim().toLowerCase() ===
-    mappingBlockName.trim().toLowerCase()
-  );
+function normBlockName(name) {
+  return String(name ?? '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .replace(/\s*\(\s*/g, ' (')
+    .replace(/\s*\)\s*/g, ')')
+    .replace(/\s*\/\s*/g, ' / ')
+    .trim();
 }
 
-async function syncDay(dateStr) {
+// mappingBlockName may be a string or an array of accepted names (aliases,
+// e.g. when the client renames a block between months).
+function blocksMatch(sheetBlockName, mappingBlockName) {
+  const sheet = normBlockName(sheetBlockName);
+  return toArray(mappingBlockName).some((b) => normBlockName(b) === sheet);
+}
+
+async function syncDay(dateStr, { dryRun = false } = {}) {
   const token = process.env.META_ACCESS_TOKEN;
   if (!token) {
     console.error('META_ACCESS_TOKEN is not set');
@@ -150,6 +164,11 @@ async function syncDay(dateStr) {
           continue;
         }
 
+        if (dryRun) {
+          console.log(`[dry-run] ${project.name} / ${mapping.block}: would write`, metrics);
+          continue;
+        }
+
         try {
           await writeBlockData(
             sheets,
@@ -171,9 +190,10 @@ async function syncDay(dateStr) {
   }
 }
 
-const dateArg = process.argv[2];
-if (dateArg && /^\d{4}-\d{2}-\d{2}$/.test(dateArg)) {
-  syncDay(dateArg)
+const dryRun = process.argv.includes('--dry-run');
+const dateArg = process.argv.slice(2).find((a) => /^\d{4}-\d{2}-\d{2}$/.test(a));
+if (dateArg) {
+  syncDay(dateArg, { dryRun })
     .then(() => process.exit(0))
     .catch((e) => {
       console.error(e);

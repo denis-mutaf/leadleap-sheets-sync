@@ -102,13 +102,39 @@ export const projects = [
       },
       {
         match: 'product',
-        block: 'PRODUCT (fb-leadleap)',
+        block: ['PRODUCT (utm / fb-leadleap-product-lead)', 'PRODUCT (fb-leadleap)'],
         resultAction: 'offsite_conversion.fb_pixel_lead',
       },
       {
         match: 'catalog',
-        block: 'CATALOG',
+        exclude: ['mobilier'],
+        block: ['CATALOG (utm / fb-leadleap-catalog-lead)', 'CATALOG'],
         resultAction: 'offsite_conversion.fb_pixel_lead',
+      },
+      {
+        match: 'mobilier',
+        block: 'CATALOG (utm / fb-leadleap-catalog-purchase-mobilier)',
+        resultAction: 'offsite_conversion.fb_pixel_purchase',
+      },
+    ],
+  },
+  {
+    // Second TOPMAG ad account (TOPMAG SHOP S.R.L. - II), same spreadsheet,
+    // blocks labelled "FACEBOOK ADS 2" / utm meta-leadleap-*
+    name: 'TOPMAG II',
+    spreadsheetId: process.env.GOOGLE_SPREADSHEET_ID_TOPMAG,
+    adAccountId: process.env.META_AD_ACCOUNT_ID_TOPMAG_II,
+    campaignMapping: [
+      {
+        match: 'catalog',
+        exclude: ['purchase', 'pucrhase'],
+        block: 'CATALOG (utm / meta-leadleap-catalog-lead)',
+        resultAction: 'offsite_conversion.fb_pixel_lead',
+      },
+      {
+        match: ['purchase', 'pucrhase'],
+        block: 'CATALOG (utm / meta-leadleap-catalog-purchase)',
+        resultAction: 'offsite_conversion.fb_pixel_purchase',
       },
     ],
   },
