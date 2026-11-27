@@ -98,11 +98,6 @@ export async function syncAdsets() {
     return;
   }
 
-  console.log(
-    '[adsets-debug] raw:',
-    raw.map((a) => ({ name: a.name, status: a.effective_status }))
-  );
-
   const nameFilter = /^\d{1,6}\s*[-–—\/|]/
   const byKey = new Map();
   for (const a of raw) {

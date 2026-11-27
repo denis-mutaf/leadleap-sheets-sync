@@ -24,7 +24,6 @@ export async function fetchDailyInsights(adAccountId, accessToken, date) {
   })}`;
 
   try {
-    console.log('[meta-fetcher] Fetching insights for account', adAccountId, 'date', date);
     while (url) {
       const res = await fetch(url);
       const data = await res.json().catch(() => ({}));
@@ -61,7 +60,7 @@ export async function fetchDailyInsights(adAccountId, accessToken, date) {
       const next = data.paging?.next;
       url = typeof next === 'string' && next.length > 0 ? next : null;
     }
-    console.log('[meta-fetcher] Results:', results.length, 'campaigns:', results.map(r => ({ name: r.campaignName, spend: r.spend, actionTypes: Object.keys(r.actions) })));
+    console.log(`[meta-fetcher] ${adAccountId} ${date}: ${results.length} campaigns`);
   } catch (err) {
     console.error('[meta-fetcher] Request failed:', err);
     return [];

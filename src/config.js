@@ -2,19 +2,6 @@ import { google } from 'googleapis';
 
 export const projects = [
   {
-    name: 'Furnicuța',
-    spreadsheetId: process.env.GOOGLE_SPREADSHEET_ID_FURNICUTA,
-    adAccountId: process.env.META_AD_ACCOUNT_ID_FURNICUTA,
-    campaignMapping: [
-      { match: 'lead form', block: 'LEAD FORM', resultAction: 'lead' },
-      {
-        match: 'message',
-        block: 'MESSAGES',
-        resultAction: 'onsite_conversion.messaging_conversation_started_7d',
-      },
-    ],
-  },
-  {
     name: 'Fabrik Home',
     spreadsheetId: process.env.GOOGLE_SPREADSHEET_ID_FABRIK,
     adAccountId: process.env.META_AD_ACCOUNT_ID_FABRIK,
@@ -36,23 +23,6 @@ export const projects = [
         block: 'PURCHASE SHOWROOM',
         resultAction: 'offsite_conversion.fb_pixel_purchase',
         addToCartAction: 'offsite_conversion.fb_pixel_add_to_cart',
-      },
-    ],
-  },
-  {
-    name: 'MM Cargo',
-    spreadsheetId: process.env.GOOGLE_SPREADSHEET_ID_MMCARGO,
-    adAccountId: process.env.META_AD_ACCOUNT_ID_MMCARGO,
-    campaignMapping: [
-      {
-        match: 'lead form',
-        block: 'LEAD FORM',
-        resultAction: 'lead',
-      },
-      {
-        match: 'message',
-        block: 'MESSAGES',
-        resultAction: 'onsite_conversion.messaging_conversation_started_7d',
       },
     ],
   },

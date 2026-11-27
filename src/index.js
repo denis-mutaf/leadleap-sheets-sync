@@ -58,7 +58,6 @@ function aggregateCampaigns(insights, matchSubstring, resultAction, addToCartAct
     const nameLower = row.campaignName.toLowerCase();
     if (!needles.some((n) => nameLower.includes(n))) continue;
     if (excludeNeedles.some(ex => nameLower.includes(ex))) continue;
-    console.log(`[agg-match] needles=${JSON.stringify(needles)} matched: ${row.campaignName}`);
     impressions += row.impressions;
     clicks += row.clicks;
     leads += row.actions[resultAction] || 0;
@@ -145,8 +144,6 @@ async function syncDay(dateStr, { dryRun = false } = {}) {
           agg.spend
         );
         metrics.addToCart = agg.addToCart;
-        console.log(`[metrics-debug] ${project.name} / ${mapping.block}: spend=${agg.spend} leads=${agg.leads} impressions=${agg.impressions}`);
-        console.log(`[block-match] looking for "${mapping.block}" in`, scanned.map(b => b.blockName));
         const block = scanned.find((b) =>
           blocksMatch(b.blockName, mapping.block)
         );
@@ -156,7 +153,6 @@ async function syncDay(dateStr, { dryRun = false } = {}) {
           );
           continue;
         }
-        console.log(`[spend-check] ${project.name} / ${mapping.block}: metrics.spend=${metrics.spend} type=${typeof metrics.spend}`);
         if (!(metrics.spend > 0)) {
           console.log(
             `[${project.name}] Skip write for "${mapping.block}": spend is 0`
@@ -200,10 +196,11 @@ if (dateArg) {
       process.exit(1);
     });
 } else {
-  console.log('Sheets sync service started, runs daily at 06:00 Europe/Chisinau');
+  console.log('Sheets sync service started, runs daily at 06:00, 07:00, 09:00 Europe/Chisinau');
 
   cron.schedule(
-    '0 6 * * *',
+    // 07 and 09 are retries: the 06:00 tick was silently skipped on 2026-11-27; writes overwrite the same cells
+    '0 6,7,9 * * *',
     async () => {
       const y = yesterdayUtcDateStr();
       await syncDay(y);

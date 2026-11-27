@@ -200,7 +200,6 @@ export async function scanSheet(sheets, spreadsheetId, sheetName) {
         totalRowIndex,
         columns,
       });
-      console.log('[sheet-scanner] Found block:', blockName.trim(), columns);
 
       maxTotalRowIndex = Math.max(maxTotalRowIndex, totalRowIndex);
     }
